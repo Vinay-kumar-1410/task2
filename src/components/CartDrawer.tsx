@@ -1,18 +1,45 @@
+import { useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { X, Minus, Plus, ShoppingBag } from "lucide-react";
+import { X, Minus, Plus, ShoppingBag, CheckCircle } from "lucide-react";
+import { toast } from "sonner";
 
 const CartDrawer = () => {
   const { items, isCartOpen, setIsCartOpen, updateQuantity, removeItem, totalPrice, clearCart } = useCart();
+  const [orderPlaced, setOrderPlaced] = useState(false);
+
+  const handlePlaceOrder = () => {
+    if (items.length === 0) return;
+    setOrderPlaced(true);
+    setTimeout(() => {
+      clearCart();
+      setOrderPlaced(false);
+      setIsCartOpen(false);
+      toast.success("Order placed successfully! 🎉", {
+        description: `Your order of ₹${totalPrice} has been confirmed. Thank you!`,
+      });
+    }, 2000);
+  };
 
   if (!isCartOpen) return null;
 
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-50 bg-warm-black/60 backdrop-blur-sm" onClick={() => setIsCartOpen(false)} />
+      <div className="fixed inset-0 z-50 bg-warm-black/60 backdrop-blur-sm" onClick={() => !orderPlaced && setIsCartOpen(false)} />
 
       {/* Drawer */}
       <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-background border-l border-border flex flex-col animate-slide-in-right">
+        {/* Order Success Overlay */}
+        {orderPlaced && (
+          <div className="absolute inset-0 z-10 bg-background/95 flex flex-col items-center justify-center gap-4 animate-fade-up">
+            <CheckCircle className="w-16 h-16 text-primary" />
+            <h3 className="font-display text-2xl font-bold text-foreground">Order Placed!</h3>
+            <p className="text-muted-foreground font-body text-center px-8">
+              Your order of <span className="text-primary font-bold">₹{totalPrice}</span> has been confirmed.
+            </p>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="font-display text-xl font-bold text-foreground flex items-center gap-2">
@@ -33,10 +60,14 @@ const CartDrawer = () => {
           ) : (
             items.map((item) => (
               <div key={item.id} className="flex items-center gap-3 bg-card rounded-lg p-3 border border-border">
-                <span className="text-2xl">{item.emoji}</span>
+                {item.image ? (
+                  <img src={item.image} alt={item.name} className="w-10 h-10 rounded-md object-cover" />
+                ) : (
+                  <span className="text-2xl w-10 h-10 flex items-center justify-center">{item.emoji}</span>
+                )}
                 <div className="flex-1 min-w-0">
                   <p className="font-body font-medium text-foreground text-sm truncate">{item.name}</p>
-                  <p className="text-xs text-primary font-body font-bold">₹{item.price}</p>
+                  <p className="text-xs text-primary font-body font-bold">₹{item.price * item.quantity}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -62,13 +93,13 @@ const CartDrawer = () => {
         </div>
 
         {/* Footer */}
-        {items.length > 0 && (
+        {items.length > 0 && !orderPlaced && (
           <div className="p-4 border-t border-border space-y-3">
             <div className="flex justify-between text-foreground font-body">
               <span className="text-muted-foreground">Total</span>
               <span className="font-bold text-lg">₹{totalPrice}</span>
             </div>
-            <button className="w-full btn-gold text-center">
+            <button onClick={handlePlaceOrder} className="w-full btn-gold text-center">
               Place Order — ₹{totalPrice}
             </button>
             <button onClick={clearCart} className="w-full text-center text-sm text-muted-foreground hover:text-foreground font-body transition-colors">

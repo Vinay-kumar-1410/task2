@@ -1,32 +1,62 @@
 import { useState } from "react";
 import { MENU_ITEMS, CATEGORIES, MenuItem } from "@/data/menu";
 import { useCart } from "@/context/CartContext";
-import { Plus } from "lucide-react";
+import { Plus, Check } from "lucide-react";
 
 const MenuItemCard = ({ item }: { item: MenuItem }) => {
   const { addItem } = useCart();
+  const [added, setAdded] = useState(false);
+
+  const handleAdd = () => {
+    addItem(item);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1000);
+  };
 
   return (
     <div className="menu-card group">
-      {/* Emoji as visual */}
-      <div className="h-32 flex items-center justify-center bg-secondary/50 text-5xl">
-        {item.emoji}
+      {/* Real image */}
+      <div className="h-36 overflow-hidden">
+        {item.image ? (
+          <img
+            src={item.image}
+            alt={item.name}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-4xl">
+            {item.emoji}
+          </div>
+        )}
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-display font-semibold text-foreground">{item.name}</h3>
+            <h3 className="font-display font-semibold text-foreground text-sm">{item.name}</h3>
             {item.description && (
-              <p className="text-xs text-muted-foreground mt-1">{item.description}</p>
+              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
             )}
           </div>
-          <span className="font-body font-bold text-primary whitespace-nowrap">₹{item.price}</span>
+          <span className="font-body font-bold text-primary whitespace-nowrap text-sm">₹{item.price}</span>
         </div>
         <button
-          onClick={() => addItem(item)}
-          className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-all duration-300 text-sm font-body font-medium"
+          onClick={handleAdd}
+          className={`mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-body font-medium transition-all duration-300 ${
+            added
+              ? "bg-primary text-primary-foreground"
+              : "bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground"
+          }`}
         >
-          <Plus className="w-4 h-4" /> Add to Cart
+          {added ? (
+            <>
+              <Check className="w-4 h-4" /> Added!
+            </>
+          ) : (
+            <>
+              <Plus className="w-4 h-4" /> Add to Cart
+            </>
+          )}
         </button>
       </div>
     </div>
