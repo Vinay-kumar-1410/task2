@@ -16,7 +16,7 @@ const Navbar = () => {
         </button>
 
         <div className="hidden md:flex items-center gap-8">
-          {["Menu", "About"].map((item) => (
+          {["Menu", "Reservation", "About"].map((item) => (
             <button
               key={item}
               onClick={() => scrollTo(item.toLowerCase())}
