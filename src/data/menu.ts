@@ -38,6 +38,14 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: "latte", name: "Latte", price: 180, category: "Coffee", emoji: "☕", image: latteImg, description: "Smooth espresso with steamed milk" },
   { id: "cappuccino", name: "Cappuccino", price: 170, category: "Coffee", emoji: "☕", image: cappuccinoImg, description: "Espresso, steamed milk & foam" },
   { id: "cold-brew", name: "Cold Brew", price: 200, category: "Coffee", emoji: "🧊", image: coldBrewImg, description: "Slow-steeped for 24 hours" },
+  { id: "mocha", name: "Mocha", price: 210, category: "Coffee", emoji: "☕", image: latteImg, description: "Espresso with chocolate & milk" },
+  { id: "cold-coffee", name: "Cold Coffee", price: 160, category: "Coffee", emoji: "🧊", image: coldBrewImg, description: "Chilled blended coffee" },
+
+  // Tea
+  { id: "green-tea", name: "Green Tea", price: 80, category: "Tea", emoji: "🍵", description: "Light & refreshing green tea" },
+  { id: "black-tea", name: "Black Tea", price: 60, category: "Tea", emoji: "🍵", description: "Classic strong black tea" },
+  { id: "masala-tea", name: "Masala Tea", price: 50, category: "Tea", emoji: "🍵", description: "Spiced Indian chai" },
+  { id: "lemon-tea", name: "Lemon Tea", price: 70, category: "Tea", emoji: "🍋", description: "Zesty lemon-infused tea" },
 
   // Snacks
   { id: "sandwich", name: "Sandwich", price: 150, category: "Snacks", emoji: "🥪", image: sandwichImg, description: "Grilled veggie club sandwich" },
@@ -45,6 +53,8 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: "fries", name: "Fries", price: 120, category: "Snacks", emoji: "🍟", image: friesImg, description: "Crispy golden french fries" },
   { id: "pastry", name: "Pastry", price: 100, category: "Snacks", emoji: "🥐", image: pastryImg, description: "Freshly baked butter pastry" },
   { id: "samosa", name: "Samosa", price: 60, category: "Snacks", emoji: "🔺", image: samosaImg, description: "Spiced potato samosa (2 pcs)" },
+  { id: "pizza", name: "Pizza Slice", price: 180, category: "Snacks", emoji: "🍕", image: sandwichImg, description: "Cheesy loaded pizza slice" },
+  { id: "cookies", name: "Cookies", price: 90, category: "Snacks", emoji: "🍪", image: pastryImg, description: "Choco-chip cookies (3 pcs)" },
 
   // Cakes
   { id: "chocolate-cake", name: "Chocolate Cake", price: 800, category: "Cakes", emoji: "🎂", image: chocolateCakeImg, description: "Rich Belgian chocolate layers" },
@@ -79,4 +89,4 @@ export const MENU_ITEMS: MenuItem[] = [
   { id: "normal-water", name: "Normal Water Bottle", price: 20, category: "Water", emoji: "💧", image: waterBottleImg },
 ];
 
-export const CATEGORIES = ["All", "Coffee", "Snacks", "Cakes", "Juices", "Soft Drinks", "Water"];
+export const CATEGORIES = ["All", "Coffee", "Tea", "Snacks", "Cakes", "Juices", "Soft Drinks", "Water"];

@@ -2,45 +2,73 @@ import { useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { X, Minus, Plus, ShoppingBag, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import BillModal, { BillData } from "@/components/BillModal";
-
-const generateOrderId = () => `ORD-${Date.now().toString(36).toUpperCase()}`;
 
 const CartDrawer = () => {
   const { items, isCartOpen, setIsCartOpen, updateQuantity, removeItem, totalPrice, clearCart } = useCart();
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [bill, setBill] = useState<BillData | null>(null);
+  const [customerName, setCustomerName] = useState("");
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (items.length === 0) return;
     setOrderPlaced(true);
-    const newBill: BillData = {
-      orderId: generateOrderId(),
-      customerName: "",
-      items: [...items],
-      totalAmount: totalPrice,
-      paymentStatus: "Paid",
-      dateTime: new Date().toISOString(),
-    };
-    setTimeout(() => {
-      clearCart();
+
+    const subtotal = totalPrice;
+    const tax = Math.round(subtotal * 0.05);
+    const total = subtotal + tax;
+    const name = customerName.trim() || "Walk-in";
+
+    try {
+      // Save order to database
+      const { data: order, error: orderError } = await supabase
+        .from("orders" as any)
+        .insert({ customer_name: name, subtotal, tax, total, payment_status: "Paid", status: "Completed" } as any)
+        .select()
+        .single();
+
+      if (orderError) throw orderError;
+
+      // Save order items
+      const orderItemsData = items.map((item) => ({
+        order_id: (order as any).id,
+        item_name: item.name,
+        category: item.category,
+        quantity: item.quantity,
+        price: item.price,
+      }));
+
+      await supabase.from("order_items" as any).insert(orderItemsData as any);
+
+      const newBill: BillData = {
+        orderId: (order as any).id.slice(0, 8).toUpperCase(),
+        customerName: name,
+        items: [...items],
+        totalAmount: total,
+        paymentStatus: "Paid",
+        dateTime: new Date().toISOString(),
+      };
+
+      setTimeout(() => {
+        clearCart();
+        setOrderPlaced(false);
+        setIsCartOpen(false);
+        setCustomerName("");
+        setBill(newBill);
+        toast.success("Order placed successfully! 🎉");
+      }, 1500);
+    } catch (err: any) {
       setOrderPlaced(false);
-      setIsCartOpen(false);
-      setBill(newBill);
-      toast.success("Order placed successfully! 🎉", {
-        description: `Your order of ₹${totalPrice} has been confirmed. Thank you!`,
-      });
-    }, 2000);
+      toast.error(err.message || "Failed to place order");
+    }
   };
 
   if (!isCartOpen && !bill) return null;
 
   return (
     <>
-      {/* Bill Modal */}
       {bill && <BillModal bill={bill} onClose={() => setBill(null)} />}
-
-      {/* Cart Drawer */}
       {isCartOpen && (
         <>
           <div className="fixed inset-0 z-50 bg-warm-black/60 backdrop-blur-sm" onClick={() => !orderPlaced && setIsCartOpen(false)} />
@@ -103,12 +131,26 @@ const CartDrawer = () => {
 
             {items.length > 0 && !orderPlaced && (
               <div className="p-4 border-t border-border space-y-3">
+                <input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Your name (optional)"
+                  className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-foreground text-sm font-body placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <div className="flex justify-between text-foreground font-body text-sm">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span>₹{totalPrice}</span>
+                </div>
+                <div className="flex justify-between text-foreground font-body text-sm">
+                  <span className="text-muted-foreground">Tax (5%)</span>
+                  <span>₹{Math.round(totalPrice * 0.05)}</span>
+                </div>
                 <div className="flex justify-between text-foreground font-body">
-                  <span className="text-muted-foreground">Total</span>
-                  <span className="font-bold text-lg">₹{totalPrice}</span>
+                  <span className="font-bold">Total</span>
+                  <span className="font-bold text-lg">₹{totalPrice + Math.round(totalPrice * 0.05)}</span>
                 </div>
                 <button onClick={handlePlaceOrder} className="w-full btn-gold text-center">
-                  Place Order — ₹{totalPrice}
+                  Place Order — ₹{totalPrice + Math.round(totalPrice * 0.05)}
                 </button>
                 <button onClick={clearCart} className="w-full text-center text-sm text-muted-foreground hover:text-foreground font-body transition-colors">
                   Clear Cart
