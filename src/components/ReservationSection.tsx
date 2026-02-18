@@ -1,19 +1,7 @@
 import { useState } from "react";
 import { Calendar, Clock, Users, Phone, Mail, User, CheckCircle, Search } from "lucide-react";
 import { toast } from "sonner";
-
-interface Booking {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  date: string;
-  time: string;
-  guests: number;
-  tableType: string;
-  status: "Pending" | "Confirmed" | "Cancelled";
-  createdAt: string;
-}
+import { supabase } from "@/integrations/supabase/client";
 
 const TABLE_TYPES = [
   { value: "2-seat", label: "2-Seat", icon: "👫" },
@@ -21,63 +9,64 @@ const TABLE_TYPES = [
   { value: "family", label: "Family", icon: "🏠" },
 ];
 
-const generateBookingId = () => `BB-${Date.now().toString(36).toUpperCase()}`;
-
 const ReservationSection = () => {
   const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    date: "",
-    time: "",
-    guests: 2,
-    tableType: "2-seat",
+    name: "", email: "", phone: "", date: "", time: "", guests: 2, tableType: "2-seat",
   });
-  const [bookings, setBookings] = useState<Booking[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [lastBooking, setLastBooking] = useState<Booking | null>(null);
+  const [lastBookingId, setLastBookingId] = useState<string | null>(null);
 
-  // Status check
   const [searchQuery, setSearchQuery] = useState("");
-  const [foundBooking, setFoundBooking] = useState<Booking | null>(null);
+  const [foundBooking, setFoundBooking] = useState<any | null>(null);
   const [searchError, setSearchError] = useState("");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.phone || !form.date || !form.time) {
-      toast.error("Please fill in all fields");
+    if (!form.name || !form.phone || !form.date || !form.time) {
+      toast.error("Please fill in all required fields");
       return;
     }
     setSubmitting(true);
-    const booking: Booking = {
-      id: generateBookingId(),
-      ...form,
-      status: "Pending",
-      createdAt: new Date().toISOString(),
-    };
-    setTimeout(() => {
-      setBookings((prev) => [...prev, booking]);
-      setLastBooking(booking);
-      setSubmitting(false);
+    try {
+      const { data, error } = await supabase.from("table_reservations" as any).insert({
+        customer_name: form.name,
+        email: form.email || null,
+        phone: form.phone,
+        reservation_date: form.date,
+        reservation_time: form.time,
+        num_guests: Number(form.guests),
+        table_type: form.tableType,
+      } as any).select().single();
+      if (error) throw error;
+      setLastBookingId((data as any).id.slice(0, 8).toUpperCase());
       setForm({ name: "", email: "", phone: "", date: "", time: "", guests: 2, tableType: "2-seat" });
-      toast.success(`Table reserved! Booking ID: ${booking.id}`);
-    }, 1200);
+      toast.success("Table reserved successfully! 🍽️");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to reserve table");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     setSearchError("");
     setFoundBooking(null);
     const q = searchQuery.trim();
     if (!q) return;
-    const found = bookings.find((b) => b.phone === q || b.id === q.toUpperCase());
-    if (found) {
-      setFoundBooking(found);
-    } else {
+    const { data, error } = await supabase
+      .from("table_reservations" as any)
+      .select("*")
+      .or(`phone.eq.${q},id.eq.${q}`)
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) {
       setSearchError("No booking found. Check your phone number or booking ID.");
+    } else {
+      setFoundBooking(data);
     }
   };
 
@@ -95,23 +84,22 @@ const ReservationSection = () => {
         </p>
 
         <div className="grid md:grid-cols-2 gap-10">
-          {/* Reservation Form */}
           <div className="bg-card border border-border rounded-xl p-6 md:p-8">
             <h3 className="font-display text-xl font-bold text-foreground mb-6">Book Your Table</h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input name="name" value={form.name} onChange={handleChange} placeholder="Full Name"
+                <input name="name" value={form.name} onChange={handleChange} placeholder="Full Name *"
                   className="w-full pl-10 pr-4 py-3 rounded-lg bg-secondary border border-border text-foreground font-body placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="Email"
+                <input name="email" type="email" value={form.email} onChange={handleChange} placeholder="Email (optional)"
                   className="w-full pl-10 pr-4 py-3 rounded-lg bg-secondary border border-border text-foreground font-body placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number"
+                <input name="phone" value={form.phone} onChange={handleChange} placeholder="Phone Number *"
                   className="w-full pl-10 pr-4 py-3 rounded-lg bg-secondary border border-border text-foreground font-body placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -130,7 +118,7 @@ const ReservationSection = () => {
                 <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <select name="guests" value={form.guests} onChange={handleChange}
                   className="w-full pl-10 pr-4 py-3 rounded-lg bg-secondary border border-border text-foreground font-body focus:outline-none focus:ring-2 focus:ring-primary appearance-none">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
+                  {[1,2,3,4,5,6,7,8,10,12].map((n) => (
                     <option key={n} value={n}>{n} Guest{n > 1 ? "s" : ""}</option>
                   ))}
                 </select>
@@ -157,18 +145,14 @@ const ReservationSection = () => {
               </button>
             </form>
 
-            {/* Last booking confirmation */}
-            {lastBooking && (
+            {lastBookingId && (
               <div className="mt-6 p-4 rounded-lg bg-primary/10 border border-primary/30 animate-fade-up">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle className="w-5 h-5 text-primary" />
                   <span className="font-display font-bold text-foreground">Booking Submitted!</span>
                 </div>
                 <p className="text-sm text-muted-foreground font-body">
-                  Booking ID: <span className="text-primary font-bold">{lastBooking.id}</span>
-                </p>
-                <p className="text-sm text-muted-foreground font-body">
-                  Status: <span className={`font-bold ${statusColor(lastBooking.status)}`}>{lastBooking.status}</span>
+                  Booking ID: <span className="text-primary font-bold">{lastBookingId}</span>
                 </p>
                 <p className="text-xs text-muted-foreground font-body mt-1">
                   Save your Booking ID to check status later.
@@ -177,7 +161,6 @@ const ReservationSection = () => {
             )}
           </div>
 
-          {/* Check Booking Status */}
           <div className="bg-card border border-border rounded-xl p-6 md:p-8 flex flex-col">
             <h3 className="font-display text-xl font-bold text-foreground mb-4">Check Booking Status</h3>
             <p className="text-sm text-muted-foreground font-body mb-6">
@@ -187,37 +170,30 @@ const ReservationSection = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                placeholder="Phone or Booking ID (e.g. BB-...)"
+                placeholder="Phone or Booking ID"
                 className="w-full pl-10 pr-4 py-3 rounded-lg bg-secondary border border-border text-foreground font-body placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
             </div>
             <button onClick={handleSearch} className="btn-coffee mb-6">Check Status</button>
 
-            {searchError && (
-              <p className="text-sm text-destructive font-body">{searchError}</p>
-            )}
+            {searchError && <p className="text-sm text-destructive font-body">{searchError}</p>}
 
             {foundBooking && (
               <div className="p-4 rounded-lg bg-secondary border border-border animate-fade-up space-y-2">
-                <p className="font-display font-bold text-foreground">{foundBooking.name}</p>
+                <p className="font-display font-bold text-foreground">{foundBooking.customer_name}</p>
                 <div className="grid grid-cols-2 gap-2 text-sm font-body text-muted-foreground">
-                  <span>Booking ID</span>
-                  <span className="text-primary font-bold">{foundBooking.id}</span>
-                  <span>Date</span><span className="text-foreground">{foundBooking.date}</span>
-                  <span>Time</span><span className="text-foreground">{foundBooking.time}</span>
-                  <span>Guests</span><span className="text-foreground">{foundBooking.guests}</span>
-                  <span>Table</span><span className="text-foreground capitalize">{foundBooking.tableType}</span>
+                  <span>Date</span><span className="text-foreground">{foundBooking.reservation_date}</span>
+                  <span>Time</span><span className="text-foreground">{foundBooking.reservation_time}</span>
+                  <span>Guests</span><span className="text-foreground">{foundBooking.num_guests}</span>
+                  <span>Table</span><span className="text-foreground capitalize">{foundBooking.table_type}</span>
                   <span>Status</span>
                   <span className={`font-bold ${statusColor(foundBooking.status)}`}>{foundBooking.status}</span>
                 </div>
               </div>
             )}
 
-            {/* Decorative */}
             <div className="mt-auto pt-8 text-center">
               <p className="text-6xl mb-2">🍽️</p>
-              <p className="text-sm text-muted-foreground font-body italic">
-                "A great meal starts with a great table."
-              </p>
+              <p className="text-sm text-muted-foreground font-body italic">"A great meal starts with a great table."</p>
             </div>
           </div>
         </div>
