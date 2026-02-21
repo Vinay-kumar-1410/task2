@@ -1,10 +1,8 @@
 import { useCart } from "@/context/CartContext";
-import { ShoppingCart, Shield } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ShoppingCart } from "lucide-react";
 
 const Navbar = () => {
   const { totalItems, setIsCartOpen } = useCart();
-  const navigate = useNavigate();
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -18,21 +16,15 @@ const Navbar = () => {
         </button>
 
         <div className="hidden md:flex items-center gap-8">
-          {["Menu", "Cake-Booking", "Reservation", "About"].map((item) => (
+          {["Menu", "Reservation", "About"].map((item) => (
             <button
               key={item}
               onClick={() => scrollTo(item.toLowerCase())}
               className="text-sm font-body text-muted-foreground hover:text-foreground transition-colors"
             >
-              {item.replace("-", " ")}
+              {item}
             </button>
           ))}
-          <button
-            onClick={() => navigate("/auth")}
-            className="text-sm font-body text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
-          >
-            <Shield className="w-3 h-3" /> Admin
-          </button>
         </div>
 
         <button

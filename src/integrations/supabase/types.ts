@@ -14,221 +14,16 @@ export type Database = {
   }
   public: {
     Tables: {
-      cake_bookings: {
-        Row: {
-          booking_date: string
-          booking_time: string
-          cake_flavor: string
-          cake_size: string
-          created_at: string
-          customer_name: string
-          id: string
-          message_on_cake: string | null
-          occasion: string
-          phone: string
-          status: string
-        }
-        Insert: {
-          booking_date: string
-          booking_time: string
-          cake_flavor: string
-          cake_size: string
-          created_at?: string
-          customer_name: string
-          id?: string
-          message_on_cake?: string | null
-          occasion: string
-          phone: string
-          status?: string
-        }
-        Update: {
-          booking_date?: string
-          booking_time?: string
-          cake_flavor?: string
-          cake_size?: string
-          created_at?: string
-          customer_name?: string
-          id?: string
-          message_on_cake?: string | null
-          occasion?: string
-          phone?: string
-          status?: string
-        }
-        Relationships: []
-      }
-      order_items: {
-        Row: {
-          category: string | null
-          created_at: string
-          id: string
-          item_name: string
-          order_id: string
-          price: number
-          quantity: number
-        }
-        Insert: {
-          category?: string | null
-          created_at?: string
-          id?: string
-          item_name: string
-          order_id: string
-          price: number
-          quantity?: number
-        }
-        Update: {
-          category?: string | null
-          created_at?: string
-          id?: string
-          item_name?: string
-          order_id?: string
-          price?: number
-          quantity?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "order_items_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      orders: {
-        Row: {
-          created_at: string
-          customer_name: string
-          id: string
-          order_type: string
-          payment_status: string
-          phone: string | null
-          status: string
-          subtotal: number
-          tax: number
-          total: number
-        }
-        Insert: {
-          created_at?: string
-          customer_name?: string
-          id?: string
-          order_type?: string
-          payment_status?: string
-          phone?: string | null
-          status?: string
-          subtotal?: number
-          tax?: number
-          total?: number
-        }
-        Update: {
-          created_at?: string
-          customer_name?: string
-          id?: string
-          order_type?: string
-          payment_status?: string
-          phone?: string | null
-          status?: string
-          subtotal?: number
-          tax?: number
-          total?: number
-        }
-        Relationships: []
-      }
-      profiles: {
-        Row: {
-          created_at: string
-          display_name: string | null
-          email: string | null
-          id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          display_name?: string | null
-          email?: string | null
-          id?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          display_name?: string | null
-          email?: string | null
-          id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      table_reservations: {
-        Row: {
-          created_at: string
-          customer_name: string
-          email: string | null
-          id: string
-          num_guests: number
-          phone: string
-          reservation_date: string
-          reservation_time: string
-          status: string
-          table_type: string
-        }
-        Insert: {
-          created_at?: string
-          customer_name: string
-          email?: string | null
-          id?: string
-          num_guests: number
-          phone: string
-          reservation_date: string
-          reservation_time: string
-          status?: string
-          table_type: string
-        }
-        Update: {
-          created_at?: string
-          customer_name?: string
-          email?: string | null
-          id?: string
-          num_guests?: number
-          phone?: string
-          reservation_date?: string
-          reservation_time?: string
-          status?: string
-          table_type?: string
-        }
-        Relationships: []
-      }
-      user_roles: {
-        Row: {
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Insert: {
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Update: {
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
+      [_ in never]: never
     }
     Enums: {
-      app_role: "admin" | "user"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -355,8 +150,6 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {
-      app_role: ["admin", "user"],
-    },
+    Enums: {},
   },
 } as const
