@@ -1,5 +1,6 @@
 import { useCart } from "@/context/CartContext";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, LayoutDashboard } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Navbar = () => {
   const { totalItems, setIsCartOpen } = useCart();
@@ -27,17 +28,26 @@ const Navbar = () => {
           ))}
         </div>
 
-        <button
-          onClick={() => setIsCartOpen(true)}
-          className="relative p-2 text-foreground hover:text-primary transition-colors"
-        >
-          <ShoppingCart className="w-5 h-5" />
-          {totalItems > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-body font-bold">
-              {totalItems}
-            </span>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/dashboard"
+            className="p-2 text-muted-foreground hover:text-primary transition-colors"
+            title="Dashboard"
+          >
+            <LayoutDashboard className="w-5 h-5" />
+          </Link>
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative p-2 text-foreground hover:text-primary transition-colors"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {totalItems > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-body font-bold">
+                {totalItems}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
     </nav>
   );
