@@ -3,6 +3,7 @@ import { useCart } from "@/context/CartContext";
 import { X, Minus, Plus, ShoppingBag, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import BillModal, { BillData } from "@/components/BillModal";
+import { supabase } from "@/integrations/supabase/client";
 
 const generateOrderId = () => `ORD-${Date.now().toString(36).toUpperCase()}`;
 
@@ -11,26 +12,58 @@ const CartDrawer = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [bill, setBill] = useState<BillData | null>(null);
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (items.length === 0) return;
     setOrderPlaced(true);
+
+    const subtotal = totalPrice;
+    const tax = Math.round(subtotal * 0.05);
+    const total = subtotal + tax;
+
+    // Save order to database
+    const { data: orderData, error: orderError } = await supabase
+      .from("orders")
+      .insert({
+        customer_name: "Walk-in",
+        subtotal,
+        tax,
+        total,
+        status: "Confirmed",
+        payment_status: "Paid",
+        order_type: "dine-in",
+      })
+      .select()
+      .single();
+
+    if (orderData) {
+      const orderItems = items.map((item) => ({
+        order_id: orderData.id,
+        item_name: item.name,
+        quantity: item.quantity,
+        price: item.price,
+        category: item.category,
+      }));
+      await supabase.from("order_items").insert(orderItems);
+    }
+
     const newBill: BillData = {
       orderId: generateOrderId(),
-      customerName: "",
+      customerName: "Walk-in",
       items: [...items],
-      totalAmount: totalPrice,
+      totalAmount: total,
       paymentStatus: "Paid",
       dateTime: new Date().toISOString(),
     };
+
     setTimeout(() => {
       clearCart();
       setOrderPlaced(false);
       setIsCartOpen(false);
       setBill(newBill);
       toast.success("Order placed successfully! 🎉", {
-        description: `Your order of ₹${totalPrice} has been confirmed. Thank you!`,
+        description: `Your order of ₹${total} has been confirmed. Thank you!`,
       });
-    }, 2000);
+    }, 1500);
   };
 
   if (!isCartOpen && !bill) return null;
