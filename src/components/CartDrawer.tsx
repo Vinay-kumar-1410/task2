@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { X, Minus, Plus, ShoppingBag, CheckCircle } from "lucide-react";
+import { X, Minus, Plus, ShoppingBag, CheckCircle, CreditCard, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import BillModal, { BillData } from "@/components/BillModal";
 import { supabase } from "@/integrations/supabase/client";
+
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
 
 const generateOrderId = () => `ORD-${Date.now().toString(36).toUpperCase()}`;
 
@@ -11,17 +17,14 @@ const CartDrawer = () => {
   const { items, isCartOpen, setIsCartOpen, updateQuantity, removeItem, totalPrice, clearCart } = useCart();
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [bill, setBill] = useState<BillData | null>(null);
+  const [paying, setPaying] = useState(false);
 
-  const handlePlaceOrder = async () => {
-    if (items.length === 0) return;
-    setOrderPlaced(true);
+  const subtotal = totalPrice;
+  const tax = Math.round(subtotal * 0.05);
+  const total = subtotal + tax;
 
-    const subtotal = totalPrice;
-    const tax = Math.round(subtotal * 0.05);
-    const total = subtotal + tax;
-
-    // Save order to database
-    const { data: orderData, error: orderError } = await supabase
+  const saveOrder = async (paymentStatus: "Paid" | "Pending", paymentId?: string) => {
+    const { data: orderData } = await supabase
       .from("orders")
       .insert({
         customer_name: "Walk-in",
@@ -29,61 +32,115 @@ const CartDrawer = () => {
         tax,
         total,
         status: "Confirmed",
-        payment_status: "Paid",
+        payment_status: paymentStatus,
         order_type: "dine-in",
       })
       .select()
       .single();
 
     if (orderData) {
-      const orderItems = items.map((item) => ({
-        order_id: orderData.id,
-        item_name: item.name,
-        quantity: item.quantity,
-        price: item.price,
-        category: item.category,
-      }));
-      await supabase.from("order_items").insert(orderItems);
+      await supabase.from("order_items").insert(
+        items.map((item) => ({
+          order_id: orderData.id,
+          item_name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+          category: item.category,
+        }))
+      );
     }
 
+    return orderData;
+  };
+
+  const finishOrder = (paymentStatus: "Paid" | "Pending") => {
     const newBill: BillData = {
       orderId: generateOrderId(),
       customerName: "Walk-in",
       items: [...items],
       totalAmount: total,
-      paymentStatus: "Paid",
+      paymentStatus,
       dateTime: new Date().toISOString(),
     };
+    clearCart();
+    setOrderPlaced(false);
+    setIsCartOpen(false);
+    setBill(newBill);
+    setPaying(false);
+    toast.success("Order placed successfully! 🎉", {
+      description: `Your order of ₹${total} has been confirmed.`,
+    });
+  };
 
-    setTimeout(() => {
-      clearCart();
-      setOrderPlaced(false);
-      setIsCartOpen(false);
-      setBill(newBill);
-      toast.success("Order placed successfully! 🎉", {
-        description: `Your order of ₹${total} has been confirmed. Thank you!`,
+  const handlePayOnline = async () => {
+    if (items.length === 0) return;
+    setPaying(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
+        body: { amount: total * 100, currency: "INR" },
       });
-    }, 1500);
+
+      if (error || !data?.order_id) {
+        toast.error("Payment setup failed", { description: "Please try again or pay at counter." });
+        setPaying(false);
+        return;
+      }
+
+      const options = {
+        key: data.key_id,
+        amount: data.amount,
+        currency: data.currency,
+        name: "Brew & Bite",
+        description: `Order - ${items.length} item(s)`,
+        order_id: data.order_id,
+        handler: async (response: any) => {
+          setOrderPlaced(true);
+          await saveOrder("Paid", response.razorpay_payment_id);
+          setTimeout(() => finishOrder("Paid"), 1500);
+        },
+        modal: {
+          ondismiss: () => setPaying(false),
+        },
+        prefill: {},
+        theme: { color: "#b5651d" },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", () => {
+        toast.error("Payment failed", { description: "Please try again." });
+        setPaying(false);
+      });
+      rzp.open();
+    } catch {
+      toast.error("Something went wrong");
+      setPaying(false);
+    }
+  };
+
+  const handlePayAtCounter = async () => {
+    if (items.length === 0) return;
+    setOrderPlaced(true);
+    await saveOrder("Pending");
+    setTimeout(() => finishOrder("Pending"), 1500);
   };
 
   if (!isCartOpen && !bill) return null;
 
   return (
     <>
-      {/* Bill Modal */}
       {bill && <BillModal bill={bill} onClose={() => setBill(null)} />}
 
-      {/* Cart Drawer */}
       {isCartOpen && (
         <>
-          <div className="fixed inset-0 z-50 bg-warm-black/60 backdrop-blur-sm" onClick={() => !orderPlaced && setIsCartOpen(false)} />
+          <div className="fixed inset-0 z-50 bg-warm-black/60 backdrop-blur-sm" onClick={() => !orderPlaced && !paying && setIsCartOpen(false)} />
           <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-background border-l border-border flex flex-col animate-slide-in-right">
             {orderPlaced && (
               <div className="absolute inset-0 z-10 bg-background/95 flex flex-col items-center justify-center gap-4 animate-fade-up">
                 <CheckCircle className="w-16 h-16 text-primary" />
                 <h3 className="font-display text-2xl font-bold text-foreground">Order Placed!</h3>
                 <p className="text-muted-foreground font-body text-center px-8">
-                  Your order of <span className="text-primary font-bold">₹{totalPrice}</span> has been confirmed.
+                  Your order of <span className="text-primary font-bold">₹{total}</span> has been confirmed.
                 </p>
               </div>
             )}
@@ -136,14 +193,38 @@ const CartDrawer = () => {
 
             {items.length > 0 && !orderPlaced && (
               <div className="p-4 border-t border-border space-y-3">
-                <div className="flex justify-between text-foreground font-body">
-                  <span className="text-muted-foreground">Total</span>
-                  <span className="font-bold text-lg">₹{totalPrice}</span>
+                <div className="space-y-1 font-body text-sm">
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span>₹{subtotal}</span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Tax (5%)</span>
+                    <span>₹{tax}</span>
+                  </div>
+                  <div className="flex justify-between text-foreground font-bold text-lg pt-1 border-t border-border/50">
+                    <span>Total</span>
+                    <span>₹{total}</span>
+                  </div>
                 </div>
-                <button onClick={handlePlaceOrder} className="w-full btn-gold text-center">
-                  Place Order — ₹{totalPrice}
+
+                <button
+                  onClick={handlePayOnline}
+                  disabled={paying}
+                  className="w-full btn-gold text-center flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  {paying ? "Processing..." : `Pay Online — ₹${total}`}
                 </button>
-                <button onClick={clearCart} className="w-full text-center text-sm text-muted-foreground hover:text-foreground font-body transition-colors">
+                <button
+                  onClick={handlePayAtCounter}
+                  disabled={paying}
+                  className="w-full btn-coffee text-center flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Banknote className="w-4 h-4" />
+                  Pay at Counter
+                </button>
+                <button onClick={clearCart} disabled={paying} className="w-full text-center text-sm text-muted-foreground hover:text-foreground font-body transition-colors disabled:opacity-50">
                   Clear Cart
                 </button>
               </div>
