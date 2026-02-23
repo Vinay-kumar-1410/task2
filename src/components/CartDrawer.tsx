@@ -1,15 +1,10 @@
 import { useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { X, Minus, Plus, ShoppingBag, CheckCircle, CreditCard, Banknote } from "lucide-react";
+import { X, Minus, Plus, ShoppingBag, CheckCircle, Smartphone, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import BillModal, { BillData } from "@/components/BillModal";
+import UpiQrModal from "@/components/UpiQrModal";
 import { supabase } from "@/integrations/supabase/client";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
 
 const generateOrderId = () => `ORD-${Date.now().toString(36).toUpperCase()}`;
 
@@ -18,6 +13,7 @@ const CartDrawer = () => {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [bill, setBill] = useState<BillData | null>(null);
   const [paying, setPaying] = useState(false);
+  const [showUpiQr, setShowUpiQr] = useState(false);
 
   const subtotal = totalPrice;
   const tax = Math.round(subtotal * 0.05);
@@ -72,50 +68,16 @@ const CartDrawer = () => {
     });
   };
 
-  const handlePayOnline = async () => {
+  const handlePayOnline = () => {
     if (items.length === 0) return;
-    setPaying(true);
+    setShowUpiQr(true);
+  };
 
-    try {
-      const { data, error } = await supabase.functions.invoke("create-razorpay-order", {
-        body: { amount: total * 100, currency: "INR" },
-      });
-
-      if (error || !data?.order_id) {
-        toast.error("Payment setup failed", { description: "Please try again or pay at counter." });
-        setPaying(false);
-        return;
-      }
-
-      const options = {
-        key: data.key_id,
-        amount: data.amount,
-        currency: data.currency,
-        name: "Brew & Bite",
-        description: `Order - ${items.length} item(s)`,
-        order_id: data.order_id,
-        handler: async (response: any) => {
-          setOrderPlaced(true);
-          await saveOrder("Paid", response.razorpay_payment_id);
-          setTimeout(() => finishOrder("Paid"), 1500);
-        },
-        modal: {
-          ondismiss: () => setPaying(false),
-        },
-        prefill: {},
-        theme: { color: "#b5651d" },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", () => {
-        toast.error("Payment failed", { description: "Please try again." });
-        setPaying(false);
-      });
-      rzp.open();
-    } catch {
-      toast.error("Something went wrong");
-      setPaying(false);
-    }
+  const handleUpiPaymentDone = async () => {
+    setShowUpiQr(false);
+    setOrderPlaced(true);
+    await saveOrder("Paid");
+    setTimeout(() => finishOrder("Paid"), 1500);
   };
 
   const handlePayAtCounter = async () => {
@@ -125,10 +87,13 @@ const CartDrawer = () => {
     setTimeout(() => finishOrder("Pending"), 1500);
   };
 
-  if (!isCartOpen && !bill) return null;
+  if (!isCartOpen && !bill && !showUpiQr) return null;
 
   return (
     <>
+      {showUpiQr && (
+        <UpiQrModal amount={total} onPaymentDone={handleUpiPaymentDone} onClose={() => setShowUpiQr(false)} />
+      )}
       {bill && <BillModal bill={bill} onClose={() => setBill(null)} />}
 
       {isCartOpen && (
@@ -213,8 +178,8 @@ const CartDrawer = () => {
                   disabled={paying}
                   className="w-full btn-gold text-center flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <CreditCard className="w-4 h-4" />
-                  {paying ? "Processing..." : `Pay Online — ₹${total}`}
+                  <Smartphone className="w-4 h-4" />
+                  {`Pay via UPI — ₹${total}`}
                 </button>
                 <button
                   onClick={handlePayAtCounter}
