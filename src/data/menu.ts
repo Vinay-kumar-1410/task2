@@ -17,6 +17,18 @@ import mangoJuiceImg from "@/assets/menu/mango-juice.jpg";
 import mixedJuiceImg from "@/assets/menu/mixed-juice.jpg";
 import softDrinkImg from "@/assets/menu/soft-drink.jpg";
 import waterBottleImg from "@/assets/menu/water-bottle.jpg";
+import appleJuiceImg from "@/assets/menu/apple-juice.jpg";
+import pineappleJuiceImg from "@/assets/menu/pineapple-juice.jpg";
+import watermelonJuiceImg from "@/assets/menu/watermelon-juice.jpg";
+import papayaJuiceImg from "@/assets/menu/papaya-juice.jpg";
+import bananaShakeImg from "@/assets/menu/banana-shake.jpg";
+import grapeJuiceImg from "@/assets/menu/grape-juice.jpg";
+import pomegranateJuiceImg from "@/assets/menu/pomegranate-juice.jpg";
+import guavaJuiceImg from "@/assets/menu/guava-juice.jpg";
+import strawberryJuiceImg from "@/assets/menu/strawberry-juice.jpg";
+import kiwiJuiceImg from "@/assets/menu/kiwi-juice.jpg";
+import lemonJuiceImg from "@/assets/menu/lemon-juice.jpg";
+import seasonalJuiceImg from "@/assets/menu/seasonal-juice.jpg";
 
 export interface MenuItem {
   id: string;
@@ -55,19 +67,19 @@ export const MENU_ITEMS: MenuItem[] = [
   // Fresh Fruit Juices
   { id: "orange", name: "Orange Juice", price: 100, category: "Juices", emoji: "🍊", image: orangeJuiceImg },
   { id: "mango", name: "Mango Juice", price: 120, category: "Juices", emoji: "🥭", image: mangoJuiceImg },
-  { id: "apple", name: "Apple Juice", price: 110, category: "Juices", emoji: "🍎", image: mixedJuiceImg },
-  { id: "pineapple", name: "Pineapple Juice", price: 100, category: "Juices", emoji: "🍍", image: mixedJuiceImg },
-  { id: "watermelon", name: "Watermelon Juice", price: 90, category: "Juices", emoji: "🍉", image: mixedJuiceImg },
-  { id: "papaya", name: "Papaya Juice", price: 90, category: "Juices", emoji: "🫒", image: mixedJuiceImg },
-  { id: "banana", name: "Banana Shake", price: 110, category: "Juices", emoji: "🍌", image: mangoJuiceImg },
-  { id: "grape", name: "Grape Juice", price: 120, category: "Juices", emoji: "🍇", image: mixedJuiceImg },
-  { id: "pomegranate", name: "Pomegranate Juice", price: 130, category: "Juices", emoji: "🫐", image: mixedJuiceImg },
-  { id: "guava", name: "Guava Juice", price: 90, category: "Juices", emoji: "🍈", image: mixedJuiceImg },
-  { id: "strawberry", name: "Strawberry Juice", price: 130, category: "Juices", emoji: "🍓", image: mixedJuiceImg },
-  { id: "kiwi", name: "Kiwi Juice", price: 140, category: "Juices", emoji: "🥝", image: mixedJuiceImg },
-  { id: "lemon", name: "Lemon Juice", price: 70, category: "Juices", emoji: "🍋", image: orangeJuiceImg },
+  { id: "apple", name: "Apple Juice", price: 110, category: "Juices", emoji: "🍎", image: appleJuiceImg },
+  { id: "pineapple", name: "Pineapple Juice", price: 100, category: "Juices", emoji: "🍍", image: pineappleJuiceImg },
+  { id: "watermelon", name: "Watermelon Juice", price: 90, category: "Juices", emoji: "🍉", image: watermelonJuiceImg },
+  { id: "papaya", name: "Papaya Juice", price: 90, category: "Juices", emoji: "🫒", image: papayaJuiceImg },
+  { id: "banana", name: "Banana Shake", price: 110, category: "Juices", emoji: "🍌", image: bananaShakeImg },
+  { id: "grape", name: "Grape Juice", price: 120, category: "Juices", emoji: "🍇", image: grapeJuiceImg },
+  { id: "pomegranate", name: "Pomegranate Juice", price: 130, category: "Juices", emoji: "🫐", image: pomegranateJuiceImg },
+  { id: "guava", name: "Guava Juice", price: 90, category: "Juices", emoji: "🍈", image: guavaJuiceImg },
+  { id: "strawberry", name: "Strawberry Juice", price: 130, category: "Juices", emoji: "🍓", image: strawberryJuiceImg },
+  { id: "kiwi", name: "Kiwi Juice", price: 140, category: "Juices", emoji: "🥝", image: kiwiJuiceImg },
+  { id: "lemon", name: "Lemon Juice", price: 70, category: "Juices", emoji: "🍋", image: lemonJuiceImg },
   { id: "mixed-fruit", name: "Mixed Fruit Juice", price: 150, category: "Juices", emoji: "🥤", image: mixedJuiceImg },
-  { id: "seasonal", name: "Seasonal Special", price: 130, category: "Juices", emoji: "🌿", image: mixedJuiceImg },
+  { id: "seasonal", name: "Seasonal Special", price: 130, category: "Juices", emoji: "🌿", image: seasonalJuiceImg },
 
   // Soft Drinks
   { id: "coke", name: "Coke", price: 50, category: "Soft Drinks", emoji: "🥤", image: softDrinkImg },
