@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { UtensilsCrossed, Download, ArrowLeft, IndianRupee, Filter, X, Search } from "lucide-react";
 import { Link } from "react-router-dom";
+import DashboardCart from "@/components/DashboardCart";
 
 interface Order {
   id: string;
@@ -248,8 +249,9 @@ const Dashboard = () => {
         )}
       </header>
 
-      {/* Bills List */}
-      <div className="px-4 py-4 pb-20 space-y-3 max-w-2xl mx-auto">
+      {/* Cart + Bills */}
+      <div className="px-4 py-4 pb-20 space-y-4 max-w-2xl mx-auto">
+        <DashboardCart />
         {/* Results count */}
         <p className="text-xs text-muted-foreground font-body">
           {filteredOrders.length} bill{filteredOrders.length !== 1 ? "s" : ""}
